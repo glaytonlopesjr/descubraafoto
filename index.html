@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revelação de Natal — Quiz Interativo</title>
+  <style>
+    :root {
+      --bg: #0f241c;
+      --surface: #17362a;
+      --surface-2: #214939;
+      --text: #f7f4eb;
+      --muted: #d6dfd9;
+      --accent: #e5b84b;
+      --accent-dark: #5c4308;
+      --ok: #2e8b57;
+      --err: #b8333a;
+      --border: rgba(247, 244, 235, 0.24);
+      --font-scale: 1;
+      --focus-ring: 3px solid #ffd15c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: calc(18px * var(--font-scale));
+      line-height: 1.5;
+    }
+
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: clamp(12px, 2vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 100dvh;
+    }
+
+    header {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.4vw, 2rem);
+      color: var(--accent);
+      letter-spacing: 0.01em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .upload-label {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 46px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    button:hover, .upload-label:hover {
+      background: var(--accent);
+      color: #111;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111;
+    }
+
+    .btn-primary:hover {
+      background: #f5cc63;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .hud-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+    }
+
+    .hud-card span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 1.05fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+      flex: 1;
+    }
+
+    @media (max-width: 900px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-panel, .quiz-panel {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .dropzone {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 74dvh;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid var(--accent);
+      background: #09130f;
+    }
+
+    .dropzone.dragover {
+      border-style: dashed;
+      box-shadow: 0 0 0 4px rgba(229, 184, 75, 0.45);
+    }
+
+    #photoCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .tiles-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      pointer-events: none;
+    }
+
+    .tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(229, 184, 75, 0.85);
+      font-weight: 800;
+      font-size: clamp(1.1rem, 2.2vw, 1.8rem);
+      color: var(--accent);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .tile.even {
+      background: linear-gradient(145deg, #7e1d26, #521017);
+    }
+
+    .tile.odd {
+      background: linear-gradient(145deg, #174432, #0c291e);
+    }
+
+    .tile.face-tile {
+      background: linear-gradient(145deg, #3b0d14, #142d22);
+      border: 3px solid #ffd15c;
+      color: #ffd15c;
+    }
+
+    .tile.revealed {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+
+    .board-actions {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .question-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .question-text {
+      margin: 0 0 16px;
+      font-size: 1.18rem;
+      font-weight: 700;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start;
+      padding: 14px 16px;
+      font-size: 1.05rem;
+      line-height: 1.35;
+    }
+
+    .option-btn.correct {
+      background: var(--ok);
+      border-color: #9bf2be;
+      color: #fff;
+    }
+
+    .option-btn.wrong {
+      background: var(--err);
+      border-color: #ffb3b8;
+      color: #fff;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border-left: 5px solid var(--accent);
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .nav-row {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>🎄 Revelação de Natal</h1>
+        <p>15 perguntas em Português (Brasil) — o bloco do rosto (nº 15) só abre no final!</p>
+      </div>
+      <div class="controls" aria-label="Controles de acessibilidade e foto">
+        <label class="upload-label" for="photoInput">📷 Escolher foto</label>
+        <input id="photoInput" type="file" accept="image/*" />
+        <button type="button" id="fontDec" title="Diminuir texto">A-</button>
+        <button type="button" id="fontInc" title="Aumentar texto">A+</button>
+        <button type="button" id="speakBtn" title="Ler pergunta em voz alta">🔊 Ouvir</button>
+        <button type="button" id="resetBtn">🔄 Reiniciar</button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="Status do jogo">
+      <div class="hud-card"><span>Pergunta</span><strong id="hudQ">1 / 15</strong></div>
+      <div class="hud-card"><span>Acertos</span><strong id="hudScore">0</strong></div>
+      <div class="hud-card"><span>Blocos revelados</span><strong id="hudTiles">0 / 15</strong></div>
+      <div class="hud-card"><span>Último bloco</span><strong>Rosto (nº 15)</strong></div>
+    </section>
+
+    <main class="grid-layout">
+      <section class="board-panel" aria-label="Foto escondida">
+        <div class="dropzone" id="dropzone">
+          <canvas id="photoCanvas" width="900" height="1200"></canvas>
+          <div class="tiles-overlay" id="tilesOverlay"></div>
+        </div>
+        <div class="board-actions">
+          <span id="photoStatus" style="font-size: 0.9rem; color: var(--muted);">
+            Dica: arraste uma foto aqui ou use “Escolher foto”.
+          </span>
+          <button type="button" id="peekBtn">👁️ Ver foto inteira</button>
+        </div>
+      </section>
+
+      <section class="quiz-panel" aria-label="Pergunta atual">
+        <div class="question-meta">
+          <span id="qLabel">Pergunta 1 de 15</span>
+          <button type="button" id="hintBtn">💡 Dica</button>
+        </div>
+        <p class="question-text" id="questionText"></p>
+        <div class="options" id="optionsBox"></div>
+        <div class="feedback" id="feedbackBox" aria-live="polite"></div>
+        <div class="nav-row">
+          <button type="button" id="prevBtn">⬅️ Anterior</button>
+          <button type="button" id="nextBtn" class="btn-primary">Próxima ➡️</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        q: "Em que data é comemorado o Dia de Natal no calendário oficial?",
+        options: ["24 de dezembro", "25 de dezembro", "31 de dezembro", "6 de janeiro"],
+        answer: 1,
+        hint: "É o dia seguinte à véspera.",
+        rationale: "O Dia de Natal é celebrado em 25 de dezembro."
+      },
+      {
+        q: "No Brasil, qual doce de origem italiana virou um dos presentes mais comuns de Natal?",
+        options: ["Pudim", "Panetone", "Brigadeiro", "Quindim"],
+        answer: 1,
+        hint: "Costuma vir com frutas cristalizadas ou gotas de chocolate.",
+        rationale: "O panetone é um clássico das festas de fim de ano no Brasil."
+      },
+      {
+        q: "Qual planta de folhas verdes brilhantes e frutinhas vermelhas é típica de guirlandas?",
+        options: ["Azevinho", "Samambaia", "Espada-de-são-jorge", "Hortênsia"],
+        answer: 0,
+        hint: "Tem pontas levemente espetadas.",
+        rationale: "O azevinho simboliza proteção e decoração natalina."
+      },
+      {
+        q: "Qual é o nome tradicional do veículo puxado por renas que leva presentes?",
+        options: ["Carruagem", "Trenó", "Balsa", "Teleférico"],
+        answer: 1,
+        hint: "Desliza sobre a neve.",
+        rationale: "O trenó do Papai Noel é puxado por renas."
+      },
+      {
+        q: "Qual prato frio cremoso com frango desfiado, batata palha e passas é comum na ceia brasileira?",
+        options: ["Moqueca", "Salpicão", "Feijoada", "Vaca atolada"],
+        answer: 1,
+        hint: "Mistura ingredientes doces e salgados.",
+        rationale: "O salpicão é presença frequente na ceia de Natal no Brasil."
+      },
+      {
+        q: "Qual flor vermelha muito usada na decoração de fim de ano também é chamada de bico-de-papagaio?",
+        options: ["Orquídea", "Estrela-do-natal", "Girassol", "Margarida"],
+        answer: 1,
+        hint: "Também é conhecida como poinsétia.",
+        rationale: "A estrela-do-natal (poinsétia) é símbolo vegetal da época."
+      },
+      {
+        q: "Qual é o nome da rena do nariz vermelho mais famosa das histórias natalinas?",
+        options: ["Rudolph", "Bambi", "Thor", "Simba"],
+        answer: 0,
+        hint: "A luz do nariz ajuda a guiar o trenó.",
+        rationale: "Rudolph é a rena do nariz vermelho brilhante."
+      },
+      {
+        q: "Qual refeição festiva acontece normalmente na noite de 24 para 25 de dezembro?",
+        options: ["Café da manhã", "Ceia de Natal", "Brunch", "Lanche da tarde"],
+        answer: 1,
+        hint: "Reúne a família à mesa à noite.",
+        rationale: "A ceia de Natal marca a confraternização da véspera."
+      },
+      {
+        q: "Em qual estação do ano acontece o Natal no Brasil?",
+        options: ["Inverno", "Outono", "Verão", "Primavera"],
+        answer: 2,
+        hint: "No Hemisfério Sul, dezembro é mês de calor.",
+        rationale: "No Brasil, o Natal ocorre durante o verão."
+      },
+      {
+        q: "Qual castanha assada é bastante associada às barraquinhas e mesas de fim de ano?",
+        options: ["Castanha-portuguesa", "Amendoim japonês", "Coco ralado", "Linhaça"],
+        answer: 0,
+        hint: "Tem casca marrom brilhante e costuma ser assada.",
+        rationale: "A castanha-portuguesa é um clássico sazonal."
+      },
+      {
+        q: "Qual enfeite costuma ficar no topo da árvore de Natal?",
+        options: ["Uma estrela ou anjo", "Um guarda-chuva", "Uma chaleira", "Um capacete"],
+        answer: 0,
+        hint: "Lembra o guia da tradição cristã.",
+        rationale: "Estrelas e anjos coroam tradicionalmente a árvore."
+      },
+      {
+        q: "Qual música natalina é uma das mais cantadas em corais no mundo inteiro?",
+        options: ["Noite Feliz", "Parabéns pra Você", "Asa Branca", "Garota de Ipanema"],
+        answer: 0,
+        hint: "Começa falando de paz e silêncio.",
+        rationale: "“Noite Feliz” (Silent Night) é um hino natalino universal."
+      },
+      {
+        q: "Na brincadeira de amigo-secreto, o que se costuma fazer na hora da revelação?",
+        options: ["Trocar presentes e pistas", "Jogar xadrez", "Correr maratona", "Pintar muros"],
+        answer: 0,
+        hint: "Envolve sorteio prévio de nomes.",
+        rationale: "O amigo-secreto (ou amigo-oculto) celebra a troca de presentes."
+      },
+      {
+        q: "Qual ave assada é tradicional em muitas ceias de Natal?",
+        options: ["Peru", "Avestruz", "Coruja", "Pinguim"],
+        answer: 0,
+        hint: "Costuma ir ao forno recheada ou temperada.",
+        rationale: "O peru de Natal é um dos pratos principais clássicos."
+      },
+      {
+        q: "Qual cor NÃO faz parte da paleta natalina mais tradicional?",
+        options: ["Vermelho", "Verde", "Dourado", "Roxo neon"],
+        answer: 3,
+        hint: "Pense nos pinheiros, laços e sinos.",
+        rationale: "Vermelho, verde e dourado são as cores clássicas do Natal."
+      }
+    ];
+
+    // Grid 5x3 (15 tiles, 0..14). Tile index 7 is row 1, col 2 (upper-center face/head region).
+    const FACE_TILE_INDEX = 7;
+    const revealOrder = Array.from({ length: 15 }, (_, i) => i)
+      .filter((i) => i !== FACE_TILE_INDEX)
+      .sort((a, b) => ((a * 7 + 3) % 15) - ((b * 7 + 3) % 15));
+    revealOrder.push(FACE_TILE_INDEX); // Garantido por último (15º acerto)
+
+    const state = {
+      current: 0,
+      answers: Array(15).fill(null),
+      revealedTiles: new Set(),
+      fontScale: Number(localStorage.getItem("natal_font_scale")) || 1,
+      peekAll: false
+    };
+
+    const canvas = document.getElementById("photoCanvas");
+    const ctx = canvas.getContext("2d");
+    const overlay = document.getElementById("tilesOverlay");
+    const photoInput = document.getElementById("photoInput");
+    const dropzone = document.getElementById("dropzone");
+
+    function drawFallbackPhoto() {
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, "#1d4e3b");
+      grad.addColorStop(1, "#0d2219");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#e5b84b";
+      ctx.font = "bold 46px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Envie sua foto (IMG_5930.jpg)", canvas.width / 2, canvas.height * 0.65);
+      ctx.font = "28px system-ui, sans-serif";
+      ctx.fillStyle = "#f7f4eb";
+      ctx.fillText("O rosto ficará escondido até a 15ª resposta certa.", canvas.width / 2, canvas.height * 0.72);
+    }
+
+    function loadImageFromUrl(url) {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+        const sw = img.width * scale;
+        const sh = img.height * scale;
+        const dx = (canvas.width - sw) / 2;
+        const dy = (canvas.height - sh) / 2;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, dx, dy, sw, sh);
+        document.getElementById("photoStatus").textContent = "Foto carregada com sucesso!";
+      };
+      img.onerror = drawFallbackPhoto;
+      img.src = url;
+    }
+
+    function buildTiles() {
+      overlay.innerHTML = "";
+      for (let i = 0; i < 15; i++) {
+        const tile = document.createElement("div");
+        const orderNum = revealOrder.indexOf(i) + 1;
+        tile.className = "tile " + (i === FACE_TILE_INDEX ? "face-tile" : i % 2 === 0 ? "even" : "odd");
+        tile.dataset.tileIndex = String(i);
+        tile.textContent = i === FACE_TILE_INDEX ? "15 ★" : String(orderNum);
+        overlay.appendChild(tile);
+      }
+      syncTiles();
+    }
+
+    function syncTiles() {
+      const nodes = overlay.querySelectorAll(".tile");
+      nodes.forEach((node) => {
+        const idx = Number(node.dataset.tileIndex);
+        const show = !state.peekAll && !state.revealedTiles.has(idx);
+        node.classList.toggle("revealed", !show);
+      });
+      document.getElementById("hudTiles").textContent = `${state.revealedTiles.size} / 15`;
+    }
+
+    function renderQuestion() {
+      const item = QUESTIONS[state.current];
+      const chosen = state.answers[state.current];
+
+      document.getElementById("qLabel").textContent = `Pergunta ${state.current + 1} de 15`;
+      document.getElementById("hudQ").textContent = `${state.current + 1} / 15`;
+      document.getElementById("questionText").textContent = item.q;
+
+      const optionsBox = document.getElementById("optionsBox");
+      optionsBox.innerHTML = "";
+
+      item.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.textContent = `${String.fromCharCode(65 + idx)}) ${opt}`;
+
+        if (chosen !== null) {
+          btn.disabled = true;
+          if (idx === item.answer) btn.classList.add("correct");
+          else if (idx === chosen) btn.classList.add("wrong");
+        }
+
+        btn.addEventListener("click", () => handleAnswer(idx));
+        optionsBox.appendChild(btn);
+      });
+
+      const feedback = document.getElementById("feedbackBox");
+      if (chosen !== null) {
+        const ok = chosen === item.answer;
+        feedback.className = "feedback show";
+        feedback.innerHTML = ok
+          ? `<strong>✅ Acertou!</strong> ${item.rationale}`
+          : `<strong>❌ Quase!</strong> ${item.rationale}`;
+      } else {
+        feedback.className = "feedback";
+        feedback.innerHTML = "";
+      }
+
+      const score = state.answers.filter((a, i) => a === QUESTIONS[i].answer).length;
+      document.getElementById("hudScore").textContent = String(score);
+      document.getElementById("prevBtn").disabled = state.current === 0;
+      document.getElementById("nextBtn").textContent =
+        state.current === QUESTIONS.length - 1 ? "Finalizar 🎉" : "Próxima ➡️";
+    }
+
+    function handleAnswer(idx) {
+      if (state.answers[state.current] !== null) return;
+      state.answers[state.current] = idx;
+
+      if (idx === QUESTIONS[state.current].answer) {
+        const nextTile = revealOrder.find((t) => !state.revealedTiles.has(t));
+        if (nextTile !== undefined) state.revealedTiles.add(nextTile);
+        syncTiles();
+      }
+      renderQuestion();
+    }
+
+    function applyFontScale() {
+      document.documentElement.style.setProperty("--font-scale", String(state.fontScale));
+      localStorage.setItem("natal_font_scale", String(state.fontScale));
+    }
+
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => loadImageFromUrl(String(reader.result));
+      reader.readAsDataURL(file);
+    });
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer?.files?.[0];
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => loadImageFromUrl(String(reader.result));
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("hintBtn").addEventListener("click", () => {
+      const feedback = document.getElementById("feedbackBox");
+      feedback.className = "feedback show";
+      feedback.innerHTML = `<strong>💡 Dica:</strong> ${QUESTIONS[state.current].hint}`;
+    });
+
+    document.getElementById("speakBtn").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(QUESTIONS[state.current].q);
+      utter.lang = "pt-BR";
+      window.speechSynthesis.speak(utter);
+    });
+
+    document.getElementById("peekBtn").addEventListener("click", () => {
+      state.peekAll = !state.peekAll;
+      document.getElementById("peekBtn").textContent = state.peekAll
+        ? "🔒 Voltar blocos"
+        : "👁️ Ver foto inteira";
+      syncTiles();
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (state.current > 0) {
+        state.current -= 1;
+        renderQuestion();
+      }
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (state.current < QUESTIONS.length - 1) {
+        state.current += 1;
+        renderQuestion();
+      } else {
+        const score = state.answers.filter((a, i) => a === QUESTIONS[i].answer).length;
+        const feedback = document.getElementById("feedbackBox");
+        feedback.className = "feedback show";
+        feedback.innerHTML = `<strong>🎉 Fim de jogo!</strong> Você acertou ${score} de 15 perguntas.`;
+      }
+    });
+
+    document.getElementById("fontDec").addEventListener("click", () => {
+      state.fontScale = Math.max(0.9, Number((state.fontScale - 0.1).toFixed(2)));
+      applyFontScale();
+    });
+
+    document.getElementById("fontInc").addEventListener("click", () => {
+      state.fontScale = Math.min(1.5, Number((state.fontScale + 0.1).toFixed(2)));
+      applyFontScale();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.current = 0;
+      state.answers = Array(15).fill(null);
+      state.revealedTiles.clear();
+      state.peekAll = false;
+      document.getElementById("peekBtn").textContent = "👁️ Ver foto inteira";
+      syncTiles();
+      renderQuestion();
+    });
+
+    applyFontScale();
+    drawFallbackPhoto();
+    buildTiles();
+    renderQuestion();
+  </script>
+</body>
+</html>
