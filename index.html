@@ -12,7 +12,6 @@
       --text: #f7f4eb;
       --muted: #d6dfd9;
       --accent: #e5b84b;
-      --accent-dark: #5c4308;
       --ok: #2e8b57;
       --err: #b8333a;
       --border: rgba(247, 244, 235, 0.24);
@@ -20,9 +19,7 @@
       --focus-ring: 3px solid #ffd15c;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html, body {
       margin: 0;
@@ -66,7 +63,6 @@
       margin: 0;
       font-size: clamp(1.35rem, 2.4vw, 2rem);
       color: var(--accent);
-      letter-spacing: 0.01em;
     }
 
     .title-group p {
@@ -95,11 +91,15 @@
       align-items: center;
       gap: 6px;
       min-height: 46px;
-      transition: transform 0.12s ease, background 0.15s ease;
     }
 
     button:hover, .upload-label:hover {
       background: var(--accent);
+      color: #111;
+    }
+
+    button.active {
+      background: #ffd15c;
       color: #111;
     }
 
@@ -113,13 +113,7 @@
       color: #111;
     }
 
-    .btn-primary:hover {
-      background: #f5cc63;
-    }
-
-    input[type="file"] {
-      display: none;
-    }
+    input[type="file"] { display: none; }
 
     .hud {
       display: grid;
@@ -151,9 +145,7 @@
     }
 
     @media (max-width: 900px) {
-      .grid-layout {
-        grid-template-columns: 1fr;
-      }
+      .grid-layout { grid-template-columns: 1fr; }
     }
 
     .board-panel, .quiz-panel {
@@ -173,11 +165,7 @@
       overflow: hidden;
       border: 3px solid var(--accent);
       background: #09130f;
-    }
-
-    .dropzone.dragover {
-      border-style: dashed;
-      box-shadow: 0 0 0 4px rgba(229, 184, 75, 0.45);
+      touch-action: none;
     }
 
     #photoCanvas {
@@ -203,29 +191,40 @@
       justify-content: center;
       border: 2px solid rgba(229, 184, 75, 0.85);
       font-weight: 800;
-      font-size: clamp(1.1rem, 2.2vw, 1.8rem);
+      font-size: clamp(1rem, 2vw, 1.65rem);
       color: var(--accent);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
       transition: opacity 0.45s ease, transform 0.45s ease;
     }
 
-    .tile.even {
-      background: linear-gradient(145deg, #7e1d26, #521017);
-    }
-
-    .tile.odd {
-      background: linear-gradient(145deg, #174432, #0c291e);
-    }
+    .tile.even { background: linear-gradient(145deg, #7e1d26, #521017); }
+    .tile.odd { background: linear-gradient(145deg, #174432, #0c291e); }
 
     .tile.face-tile {
-      background: linear-gradient(145deg, #3b0d14, #142d22);
+      background: linear-gradient(145deg, #4a0e18, #142d22);
       border: 3px solid #ffd15c;
       color: #ffd15c;
+      box-shadow: inset 0 0 0 2px rgba(255, 209, 92, 0.35);
     }
 
     .tile.revealed {
       opacity: 0;
       transform: scale(0.92);
+    }
+
+    .face-box-guide {
+      position: absolute;
+      border: 3px dashed #ffd15c;
+      background: rgba(255, 209, 92, 0.14);
+      pointer-events: none;
+      display: none;
+      z-index: 5;
+    }
+
+    .adjusting .face-box-guide {
+      display: block;
+      pointer-events: auto;
+      cursor: move;
     }
 
     .board-actions {
@@ -268,17 +267,8 @@
       line-height: 1.35;
     }
 
-    .option-btn.correct {
-      background: var(--ok);
-      border-color: #9bf2be;
-      color: #fff;
-    }
-
-    .option-btn.wrong {
-      background: var(--err);
-      border-color: #ffb3b8;
-      color: #fff;
-    }
+    .option-btn.correct { background: var(--ok); border-color: #9bf2be; color: #fff; }
+    .option-btn.wrong { background: var(--err); border-color: #ffb3b8; color: #fff; }
 
     .feedback {
       margin-top: 14px;
@@ -289,9 +279,7 @@
       display: none;
     }
 
-    .feedback.show {
-      display: block;
-    }
+    .feedback.show { display: block; }
 
     .nav-row {
       margin-top: 16px;
@@ -307,40 +295,42 @@
     <header>
       <div class="title-group">
         <h1>🎄 Revelação de Natal</h1>
-        <p>15 perguntas em Português (Brasil) — o bloco do rosto (nº 15) só abre no final!</p>
+        <p>Detecção automática de rosto antes do jogo — os blocos do rosto sempre abrem por último.</p>
       </div>
-      <div class="controls" aria-label="Controles de acessibilidade e foto">
+      <div class="controls">
         <label class="upload-label" for="photoInput">📷 Escolher foto</label>
         <input id="photoInput" type="file" accept="image/*" />
-        <button type="button" id="fontDec" title="Diminuir texto">A-</button>
-        <button type="button" id="fontInc" title="Aumentar texto">A+</button>
-        <button type="button" id="speakBtn" title="Ler pergunta em voz alta">🔊 Ouvir</button>
+        <button type="button" id="adjustFaceBtn">🎯 Ajustar rosto</button>
+        <button type="button" id="fontDec">A-</button>
+        <button type="button" id="fontInc">A+</button>
+        <button type="button" id="speakBtn">🔊 Ouvir</button>
         <button type="button" id="resetBtn">🔄 Reiniciar</button>
       </div>
     </header>
 
-    <section class="hud" aria-label="Status do jogo">
+    <section class="hud">
       <div class="hud-card"><span>Pergunta</span><strong id="hudQ">1 / 15</strong></div>
       <div class="hud-card"><span>Acertos</span><strong id="hudScore">0</strong></div>
       <div class="hud-card"><span>Blocos revelados</span><strong id="hudTiles">0 / 15</strong></div>
-      <div class="hud-card"><span>Último bloco</span><strong>Rosto (nº 15)</strong></div>
+      <div class="hud-card"><span>Detecção</span><strong id="hudFace">Aguardando</strong></div>
     </section>
 
     <main class="grid-layout">
-      <section class="board-panel" aria-label="Foto escondida">
+      <section class="board-panel">
         <div class="dropzone" id="dropzone">
           <canvas id="photoCanvas" width="900" height="1200"></canvas>
           <div class="tiles-overlay" id="tilesOverlay"></div>
+          <div class="face-box-guide" id="faceBoxGuide" title="Arraste para mover a área do rosto"></div>
         </div>
         <div class="board-actions">
           <span id="photoStatus" style="font-size: 0.9rem; color: var(--muted);">
-            Dica: arraste uma foto aqui ou use “Escolher foto”.
+            Envie uma foto para detectar o rosto automaticamente antes de começar.
           </span>
           <button type="button" id="peekBtn">👁️ Ver foto inteira</button>
         </div>
       </section>
 
-      <section class="quiz-panel" aria-label="Pergunta atual">
+      <section class="quiz-panel">
         <div class="question-meta">
           <span id="qLabel">Pergunta 1 de 15</span>
           <button type="button" id="hintBtn">💡 Dica</button>
@@ -358,133 +348,46 @@
 
   <script>
     const QUESTIONS = [
-      {
-        q: "Em que data é comemorado o Dia de Natal no calendário oficial?",
-        options: ["24 de dezembro", "25 de dezembro", "31 de dezembro", "6 de janeiro"],
-        answer: 1,
-        hint: "É o dia seguinte à véspera.",
-        rationale: "O Dia de Natal é celebrado em 25 de dezembro."
-      },
-      {
-        q: "No Brasil, qual doce de origem italiana virou um dos presentes mais comuns de Natal?",
-        options: ["Pudim", "Panetone", "Brigadeiro", "Quindim"],
-        answer: 1,
-        hint: "Costuma vir com frutas cristalizadas ou gotas de chocolate.",
-        rationale: "O panetone é um clássico das festas de fim de ano no Brasil."
-      },
-      {
-        q: "Qual planta de folhas verdes brilhantes e frutinhas vermelhas é típica de guirlandas?",
-        options: ["Azevinho", "Samambaia", "Espada-de-são-jorge", "Hortênsia"],
-        answer: 0,
-        hint: "Tem pontas levemente espetadas.",
-        rationale: "O azevinho simboliza proteção e decoração natalina."
-      },
-      {
-        q: "Qual é o nome tradicional do veículo puxado por renas que leva presentes?",
-        options: ["Carruagem", "Trenó", "Balsa", "Teleférico"],
-        answer: 1,
-        hint: "Desliza sobre a neve.",
-        rationale: "O trenó do Papai Noel é puxado por renas."
-      },
-      {
-        q: "Qual prato frio cremoso com frango desfiado, batata palha e passas é comum na ceia brasileira?",
-        options: ["Moqueca", "Salpicão", "Feijoada", "Vaca atolada"],
-        answer: 1,
-        hint: "Mistura ingredientes doces e salgados.",
-        rationale: "O salpicão é presença frequente na ceia de Natal no Brasil."
-      },
-      {
-        q: "Qual flor vermelha muito usada na decoração de fim de ano também é chamada de bico-de-papagaio?",
-        options: ["Orquídea", "Estrela-do-natal", "Girassol", "Margarida"],
-        answer: 1,
-        hint: "Também é conhecida como poinsétia.",
-        rationale: "A estrela-do-natal (poinsétia) é símbolo vegetal da época."
-      },
-      {
-        q: "Qual é o nome da rena do nariz vermelho mais famosa das histórias natalinas?",
-        options: ["Rudolph", "Bambi", "Thor", "Simba"],
-        answer: 0,
-        hint: "A luz do nariz ajuda a guiar o trenó.",
-        rationale: "Rudolph é a rena do nariz vermelho brilhante."
-      },
-      {
-        q: "Qual refeição festiva acontece normalmente na noite de 24 para 25 de dezembro?",
-        options: ["Café da manhã", "Ceia de Natal", "Brunch", "Lanche da tarde"],
-        answer: 1,
-        hint: "Reúne a família à mesa à noite.",
-        rationale: "A ceia de Natal marca a confraternização da véspera."
-      },
-      {
-        q: "Em qual estação do ano acontece o Natal no Brasil?",
-        options: ["Inverno", "Outono", "Verão", "Primavera"],
-        answer: 2,
-        hint: "No Hemisfério Sul, dezembro é mês de calor.",
-        rationale: "No Brasil, o Natal ocorre durante o verão."
-      },
-      {
-        q: "Qual castanha assada é bastante associada às barraquinhas e mesas de fim de ano?",
-        options: ["Castanha-portuguesa", "Amendoim japonês", "Coco ralado", "Linhaça"],
-        answer: 0,
-        hint: "Tem casca marrom brilhante e costuma ser assada.",
-        rationale: "A castanha-portuguesa é um clássico sazonal."
-      },
-      {
-        q: "Qual enfeite costuma ficar no topo da árvore de Natal?",
-        options: ["Uma estrela ou anjo", "Um guarda-chuva", "Uma chaleira", "Um capacete"],
-        answer: 0,
-        hint: "Lembra o guia da tradição cristã.",
-        rationale: "Estrelas e anjos coroam tradicionalmente a árvore."
-      },
-      {
-        q: "Qual música natalina é uma das mais cantadas em corais no mundo inteiro?",
-        options: ["Noite Feliz", "Parabéns pra Você", "Asa Branca", "Garota de Ipanema"],
-        answer: 0,
-        hint: "Começa falando de paz e silêncio.",
-        rationale: "“Noite Feliz” (Silent Night) é um hino natalino universal."
-      },
-      {
-        q: "Na brincadeira de amigo-secreto, o que se costuma fazer na hora da revelação?",
-        options: ["Trocar presentes e pistas", "Jogar xadrez", "Correr maratona", "Pintar muros"],
-        answer: 0,
-        hint: "Envolve sorteio prévio de nomes.",
-        rationale: "O amigo-secreto (ou amigo-oculto) celebra a troca de presentes."
-      },
-      {
-        q: "Qual ave assada é tradicional em muitas ceias de Natal?",
-        options: ["Peru", "Avestruz", "Coruja", "Pinguim"],
-        answer: 0,
-        hint: "Costuma ir ao forno recheada ou temperada.",
-        rationale: "O peru de Natal é um dos pratos principais clássicos."
-      },
-      {
-        q: "Qual cor NÃO faz parte da paleta natalina mais tradicional?",
-        options: ["Vermelho", "Verde", "Dourado", "Roxo neon"],
-        answer: 3,
-        hint: "Pense nos pinheiros, laços e sinos.",
-        rationale: "Vermelho, verde e dourado são as cores clássicas do Natal."
-      }
+      { q: "Em que data é comemorado o Dia de Natal no calendário oficial?", options: ["24 de dezembro", "25 de dezembro", "31 de dezembro", "6 de janeiro"], answer: 1, hint: "É o dia seguinte à véspera.", rationale: "O Dia de Natal é celebrado em 25 de dezembro." },
+      { q: "No Brasil, qual doce de origem italiana virou um dos presentes mais comuns de Natal?", options: ["Pudim", "Panetone", "Brigadeiro", "Quindim"], answer: 1, hint: "Costuma vir com frutas cristalizadas ou gotas de chocolate.", rationale: "O panetone é um clássico das festas de fim de ano no Brasil." },
+      { q: "Qual planta de folhas verdes brilhantes e frutinhas vermelhas é típica de guirlandas?", options: ["Azevinho", "Samambaia", "Espada-de-são-jorge", "Hortênsia"], answer: 0, hint: "Tem pontas levemente espetadas.", rationale: "O azevinho simboliza proteção e decoração natalina." },
+      { q: "Qual é o nome tradicional do veículo puxado por renas que leva presentes?", options: ["Carruagem", "Trenó", "Balsa", "Teleférico"], answer: 1, hint: "Desliza sobre a neve.", rationale: "O trenó do Papai Noel é puxado por renas." },
+      { q: "Qual prato frio cremoso com frango desfiado, batata palha e passas é comum na ceia brasileira?", options: ["Moqueca", "Salpicão", "Feijoada", "Vaca atolada"], answer: 1, hint: "Mistura ingredientes doces e salgados.", rationale: "O salpicão é presença frequente na ceia de Natal no Brasil." },
+      { q: "Qual flor vermelha muito usada na decoração de fim de ano também é chamada de bico-de-papagaio?", options: ["Orquídea", "Estrela-do-natal", "Girassol", "Margarida"], answer: 1, hint: "Também é conhecida como poinsétia.", rationale: "A estrela-do-natal (poinsétia) é símbolo vegetal da época." },
+      { q: "Qual é o nome da rena do nariz vermelho mais famosa das histórias natalinas?", options: ["Rudolph", "Bambi", "Thor", "Simba"], answer: 0, hint: "A luz do nariz ajuda a guiar o trenó.", rationale: "Rudolph é a rena do nariz vermelho brilhante." },
+      { q: "Qual refeição festiva acontece normalmente na noite de 24 para 25 de dezembro?", options: ["Café da manhã", "Ceia de Natal", "Brunch", "Lanche da tarde"], answer: 1, hint: "Reúne a família à mesa à noite.", rationale: "A ceia de Natal marca a confraternização da véspera." },
+      { q: "Em qual estação do ano acontece o Natal no Brasil?", options: ["Inverno", "Outono", "Verão", "Primavera"], answer: 2, hint: "No Hemisfério Sul, dezembro é mês de calor.", rationale: "No Brasil, o Natal ocorre durante o verão." },
+      { q: "Qual castanha assada é bastante associada às barraquinhas e mesas de fim de ano?", options: ["Castanha-portuguesa", "Amendoim japonês", "Coco ralado", "Linhaça"], answer: 0, hint: "Tem casca marrom brilhante e costuma ser assada.", rationale: "A castanha-portuguesa é um clássico sazonal." },
+      { q: "Qual enfeite costuma ficar no topo da árvore de Natal?", options: ["Uma estrela ou anjo", "Um guarda-chuva", "Uma chaleira", "Um capacete"], answer: 0, hint: "Lembra o guia da tradição cristã.", rationale: "Estrelas e anjos coroam tradicionalmente a árvore." },
+      { q: "Qual música natalina é uma das mais cantadas em corais no mundo inteiro?", options: ["Noite Feliz", "Parabéns pra Você", "Asa Branca", "Garota de Ipanema"], answer: 0, hint: "Começa falando de paz e silêncio.", rationale: "“Noite Feliz” (Silent Night) é um hino natalino universal." },
+      { q: "Na brincadeira de amigo-secreto, o que se costuma fazer na hora da revelação?", options: ["Trocar presentes e pistas", "Jogar xadrez", "Correr maratona", "Pintar muros"], answer: 0, hint: "Envolve sorteio prévio de nomes.", rationale: "O amigo-secreto (ou amigo-oculto) celebra a troca de presentes." },
+      { q: "Qual ave assada é tradicional em muitas ceias de Natal?", options: ["Peru", "Avestruz", "Coruja", "Pinguim"], answer: 0, hint: "Costuma ir ao forno recheada ou temperada.", rationale: "O peru de Natal é um dos pratos principais clássicos." },
+      { q: "Qual cor NÃO faz parte da paleta natalina mais tradicional?", options: ["Vermelho", "Verde", "Dourado", "Roxo neon"], answer: 3, hint: "Pense nos pinheiros, laços e sinos.", rationale: "Vermelho, verde e dourado são as cores clássicas do Natal." }
     ];
 
-    // Grid 5x3 (15 tiles, 0..14). Tile index 7 is row 1, col 2 (upper-center face/head region).
-    const FACE_TILE_INDEX = 7;
-    const revealOrder = Array.from({ length: 15 }, (_, i) => i)
-      .filter((i) => i !== FACE_TILE_INDEX)
-      .sort((a, b) => ((a * 7 + 3) % 15) - ((b * 7 + 3) % 15));
-    revealOrder.push(FACE_TILE_INDEX); // Garantido por último (15º acerto)
+    const COLS = 5;
+    const ROWS = 3;
+    const TOTAL_TILES = COLS * ROWS;
 
     const state = {
       current: 0,
-      answers: Array(15).fill(null),
+      answers: Array(TOTAL_TILES).fill(null),
       revealedTiles: new Set(),
+      faceBoxes: [{ x: 0.36, y: 0.14, w: 0.22, h: 0.2 }], // normalized [0..1]
+      faceTileSet: new Set([7]),
+      revealOrder: [],
       fontScale: Number(localStorage.getItem("natal_font_scale")) || 1,
-      peekAll: false
+      peekAll: false,
+      adjustingFace: false,
+      dragState: null
     };
 
     const canvas = document.getElementById("photoCanvas");
     const ctx = canvas.getContext("2d");
     const overlay = document.getElementById("tilesOverlay");
-    const photoInput = document.getElementById("photoInput");
     const dropzone = document.getElementById("dropzone");
+    const faceGuide = document.getElementById("faceBoxGuide");
+    const photoInput = document.getElementById("photoInput");
 
     function drawFallbackPhoto() {
       const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
@@ -494,17 +397,141 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = "#e5b84b";
-      ctx.font = "bold 46px system-ui, sans-serif";
+      ctx.font = "bold 44px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Envie sua foto (IMG_5930.jpg)", canvas.width / 2, canvas.height * 0.65);
+      ctx.fillText("Envie sua foto para começar", canvas.width / 2, canvas.height * 0.56);
       ctx.font = "28px system-ui, sans-serif";
       ctx.fillStyle = "#f7f4eb";
-      ctx.fillText("O rosto ficará escondido até a 15ª resposta certa.", canvas.width / 2, canvas.height * 0.72);
+      ctx.fillText("O rosto é detectado antes do jogo iniciar.", canvas.width / 2, canvas.height * 0.63);
+    }
+
+    function boxesOverlapTile(box, tileIdx) {
+      const col = tileIdx % COLS;
+      const row = Math.floor(tileIdx / COLS);
+      const tx0 = col / COLS;
+      const ty0 = row / ROWS;
+      const tx1 = (col + 1) / COLS;
+      const ty1 = (row + 1) / ROWS;
+
+      const bx0 = box.x;
+      const by0 = box.y;
+      const bx1 = box.x + box.w;
+      const by1 = box.y + box.h;
+
+      return bx0 < tx1 && bx1 > tx0 && by0 < ty1 && by1 > ty0;
+    }
+
+    function recomputeFaceTilesAndOrder() {
+      const faceSet = new Set();
+      for (let i = 0; i < TOTAL_TILES; i++) {
+        if (state.faceBoxes.some((box) => boxesOverlapTile(box, i))) {
+          faceSet.add(i);
+        }
+      }
+      if (faceSet.size === 0) faceSet.add(7);
+      state.faceTileSet = faceSet;
+
+      const nonFace = [];
+      const faceOnly = [];
+      for (let i = 0; i < TOTAL_TILES; i++) {
+        if (faceSet.has(i)) faceOnly.push(i);
+        else nonFace.push(i);
+      }
+
+      // Deterministic spread for non-face tiles; face tiles are strictly at the end
+      nonFace.sort((a, b) => ((a * 7 + 3) % TOTAL_TILES) - ((b * 7 + 3) % TOTAL_TILES));
+      state.revealOrder = [...nonFace, ...faceOnly];
+
+      // If user already answered some questions correctly, keep already-revealed count aligned
+      const correctCount = state.answers.filter((a, i) => a === QUESTIONS[i].answer).length;
+      state.revealedTiles = new Set(state.revealOrder.slice(0, correctCount));
+
+      updateFaceGuideElement();
+      buildTiles();
+    }
+
+    function updateFaceGuideElement() {
+      const box = state.faceBoxes[0];
+      if (!box) return;
+      faceGuide.style.left = `${box.x * 100}%`;
+      faceGuide.style.top = `${box.y * 100}%`;
+      faceGuide.style.width = `${box.w * 100}%`;
+      faceGuide.style.height = `${box.h * 100}%`;
+    }
+
+    async function detectFacesBeforeGame(img) {
+      document.getElementById("hudFace").textContent = "Analisando...";
+
+      // 1) Try native FaceDetector API when available
+      if ("FaceDetector" in window) {
+        try {
+          const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 5 });
+          const faces = await detector.detect(img);
+          if (faces && faces.length > 0) {
+            state.faceBoxes = faces.map((f) => {
+              const padX = f.boundingBox.width * 0.15;
+              const padY = f.boundingBox.height * 0.2;
+              const x = Math.max(0, (f.boundingBox.x - padX) / img.width);
+              const y = Math.max(0, (f.boundingBox.y - padY) / img.height);
+              const w = Math.min(1 - x, (f.boundingBox.width + padX * 2) / img.width);
+              const h = Math.min(1 - y, (f.boundingBox.height + padY * 2) / img.height);
+              return { x, y, w, h };
+            });
+            document.getElementById("hudFace").textContent = `Rosto (${faces.length})`;
+            recomputeFaceTilesAndOrder();
+            return;
+          }
+        } catch {
+          // Fall through to heuristic detector
+        }
+      }
+
+      // 2) Fallback: scan canvas for skin-like cluster in upper-middle region
+      const sampleW = 120;
+      const sampleH = 160;
+      const off = document.createElement("canvas");
+      off.width = sampleW;
+      off.height = sampleH;
+      const octx = off.getContext("2d");
+      octx.drawImage(canvas, 0, 0, sampleW, sampleH);
+      const data = octx.getImageData(0, 0, sampleW, sampleH).data;
+
+      let bestScore = -1;
+      let bestBox = { x: 0.36, y: 0.14, w: 0.22, h: 0.2 };
+      const winW = 24;
+      const winH = 30;
+
+      for (let y = 8; y < sampleH * 0.55; y += 4) {
+        for (let x = 8; x < sampleW - winW; x += 4) {
+          let score = 0;
+          for (let py = y; py < y + winH; py += 2) {
+            for (let px = x; px < x + winW; px += 2) {
+              const i = (py * sampleW + px) * 4;
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              const isSkin = r > 95 && g > 40 && b > 20 && r > g && r > b && Math.abs(r - g) > 12;
+              if (isSkin) score += 1;
+            }
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestBox = {
+              x: x / sampleW,
+              y: y / sampleH,
+              w: winW / sampleW,
+              h: winH / sampleH
+            };
+          }
+        }
+      }
+
+      state.faceBoxes = [bestBox];
+      document.getElementById("hudFace").textContent = "Estimado (ajuste ok)";
+      recomputeFaceTilesAndOrder();
     }
 
     function loadImageFromUrl(url) {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
         const sw = img.width * scale;
         const sh = img.height * scale;
@@ -512,7 +539,17 @@
         const dy = (canvas.height - sh) / 2;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, dx, dy, sw, sh);
-        document.getElementById("photoStatus").textContent = "Foto carregada com sucesso!";
+
+        // Reset game progress for the newly loaded photo
+        state.current = 0;
+        state.answers = Array(TOTAL_TILES).fill(null);
+        state.revealedTiles.clear();
+        state.peekAll = false;
+
+        await detectFacesBeforeGame(img);
+        document.getElementById("photoStatus").textContent =
+          "Rosto mapeado! Blocos com ★ abrem apenas nas últimas perguntas.";
+        renderQuestion();
       };
       img.onerror = drawFallbackPhoto;
       img.src = url;
@@ -520,12 +557,13 @@
 
     function buildTiles() {
       overlay.innerHTML = "";
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; i < TOTAL_TILES; i++) {
         const tile = document.createElement("div");
-        const orderNum = revealOrder.indexOf(i) + 1;
-        tile.className = "tile " + (i === FACE_TILE_INDEX ? "face-tile" : i % 2 === 0 ? "even" : "odd");
+        const orderNum = state.revealOrder.indexOf(i) + 1;
+        const isFace = state.faceTileSet.has(i);
+        tile.className = "tile " + (isFace ? "face-tile" : i % 2 === 0 ? "even" : "odd");
         tile.dataset.tileIndex = String(i);
-        tile.textContent = i === FACE_TILE_INDEX ? "15 ★" : String(orderNum);
+        tile.textContent = isFace ? `${orderNum} ★` : String(orderNum);
         overlay.appendChild(tile);
       }
       syncTiles();
@@ -535,10 +573,10 @@
       const nodes = overlay.querySelectorAll(".tile");
       nodes.forEach((node) => {
         const idx = Number(node.dataset.tileIndex);
-        const show = !state.peekAll && !state.revealedTiles.has(idx);
-        node.classList.toggle("revealed", !show);
+        const hide = state.peekAll || state.adjustingFace || state.revealedTiles.has(idx);
+        node.classList.toggle("revealed", hide);
       });
-      document.getElementById("hudTiles").textContent = `${state.revealedTiles.size} / 15`;
+      document.getElementById("hudTiles").textContent = `${state.revealedTiles.size} / ${TOTAL_TILES}`;
     }
 
     function renderQuestion() {
@@ -592,12 +630,54 @@
       state.answers[state.current] = idx;
 
       if (idx === QUESTIONS[state.current].answer) {
-        const nextTile = revealOrder.find((t) => !state.revealedTiles.has(t));
+        const nextTile = state.revealOrder.find((t) => !state.revealedTiles.has(t));
         if (nextTile !== undefined) state.revealedTiles.add(nextTile);
         syncTiles();
       }
       renderQuestion();
     }
+
+    // Manual face box dragging
+    faceGuide.addEventListener("pointerdown", (e) => {
+      if (!state.adjustingFace) return;
+      e.preventDefault();
+      const rect = dropzone.getBoundingClientRect();
+      const box = state.faceBoxes[0];
+      state.dragState = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: box.x,
+        origY: box.y,
+        rect
+      };
+      faceGuide.setPointerCapture(e.pointerId);
+    });
+
+    faceGuide.addEventListener("pointermove", (e) => {
+      if (!state.dragState) return;
+      const { startX, startY, origX, origY, rect } = state.dragState;
+      const box = state.faceBoxes[0];
+      const dx = (e.clientX - startX) / rect.width;
+      const dy = (e.clientY - startY) / rect.height;
+      box.x = Math.max(0, Math.min(1 - box.w, origX + dx));
+      box.y = Math.max(0, Math.min(1 - box.h, origY + dy));
+      updateFaceGuideElement();
+    });
+
+    faceGuide.addEventListener("pointerup", () => {
+      if (!state.dragState) return;
+      state.dragState = null;
+      recomputeFaceTilesAndOrder();
+    });
+
+    document.getElementById("adjustFaceBtn").addEventListener("click", (e) => {
+      state.adjustingFace = !state.adjustingFace;
+      dropzone.classList.toggle("adjusting", state.adjustingFace);
+      e.currentTarget.classList.toggle("active", state.adjustingFace);
+      e.currentTarget.textContent = state.adjustingFace ? "✅ Salvar rosto" : "🎯 Ajustar rosto";
+      if (!state.adjustingFace) recomputeFaceTilesAndOrder();
+      else syncTiles();
+    });
 
     function applyFontScale() {
       document.documentElement.style.setProperty("--font-scale", String(state.fontScale));
@@ -612,16 +692,9 @@
       reader.readAsDataURL(file);
     });
 
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dragover");
-    });
-
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-
+    dropzone.addEventListener("dragover", (e) => e.preventDefault());
     dropzone.addEventListener("drop", (e) => {
       e.preventDefault();
-      dropzone.classList.remove("dragover");
       const file = e.dataTransfer?.files?.[0];
       if (!file || !file.type.startsWith("image/")) return;
       const reader = new FileReader();
@@ -645,24 +718,17 @@
 
     document.getElementById("peekBtn").addEventListener("click", () => {
       state.peekAll = !state.peekAll;
-      document.getElementById("peekBtn").textContent = state.peekAll
-        ? "🔒 Voltar blocos"
-        : "👁️ Ver foto inteira";
+      document.getElementById("peekBtn").textContent = state.peekAll ? "🔒 Voltar blocos" : "👁️ Ver foto inteira";
       syncTiles();
     });
 
     document.getElementById("prevBtn").addEventListener("click", () => {
-      if (state.current > 0) {
-        state.current -= 1;
-        renderQuestion();
-      }
+      if (state.current > 0) { state.current -= 1; renderQuestion(); }
     });
 
     document.getElementById("nextBtn").addEventListener("click", () => {
-      if (state.current < QUESTIONS.length - 1) {
-        state.current += 1;
-        renderQuestion();
-      } else {
+      if (state.current < QUESTIONS.length - 1) { state.current += 1; renderQuestion(); }
+      else {
         const score = state.answers.filter((a, i) => a === QUESTIONS[i].answer).length;
         const feedback = document.getElementById("feedbackBox");
         feedback.className = "feedback show";
@@ -682,7 +748,7 @@
 
     document.getElementById("resetBtn").addEventListener("click", () => {
       state.current = 0;
-      state.answers = Array(15).fill(null);
+      state.answers = Array(TOTAL_TILES).fill(null);
       state.revealedTiles.clear();
       state.peekAll = false;
       document.getElementById("peekBtn").textContent = "👁️ Ver foto inteira";
@@ -692,7 +758,7 @@
 
     applyFontScale();
     drawFallbackPhoto();
-    buildTiles();
+    recomputeFaceTilesAndOrder();
     renderQuestion();
   </script>
 </body>
